@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kimberlite — 3D rock specimen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,640&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <style>
+    :root {
+      --ink: #f3efe6;
+      --muted: #b7c0b8;
+      --line: rgba(243, 239, 230, 0.14);
+      --gold: #d7b07a;
+      --panel: #161c1a;
+      --bg: #0c1110;
+      --viewer: #101614;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(300px, 420px);
+    }
+
+    .stage {
+      position: relative;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 40%, #262820 0%, var(--viewer) 62%);
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 100vh;
+      background: transparent;
+      --progress-bar-color: var(--gold);
+      --progress-bar-height: 3px;
+    }
+
+    .stage-bar {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding: 22px 24px;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(12, 17, 16, 0.72), transparent);
+    }
+
+    .stage-bar h1 {
+      margin: 0;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+      font-size: 2rem;
+      letter-spacing: -0.03em;
+    }
+
+    .formula {
+      margin: 2px 0 0;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: rgba(12, 17, 16, 0.55);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: 600 0.85rem "Source Sans 3", sans-serif;
+      cursor: pointer;
+    }
+
+    button[aria-pressed="true"] {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    button:hover { border-color: rgba(215, 176, 122, 0.7); }
+
+    .hint {
+      position: absolute;
+      z-index: 2;
+      left: 24px;
+      bottom: 20px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+
+    .fallback {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background: rgba(12, 17, 16, 0.78);
+    }
+
+    .fallback[hidden] { display: none; }
+
+    .fallback.hot .card { outline: 2px solid var(--gold); }
+
+    .card {
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px 22px 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+      font-size: 1.35rem;
+    }
+
+    .card p, .card li { color: var(--muted); line-height: 1.45; }
+    .card code {
+      color: var(--ink);
+      font-size: 0.86rem;
+    }
+
+    aside {
+      overflow: auto;
+      max-height: 100vh;
+      padding: 28px 26px 40px;
+      border-left: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    aside h2 {
+      margin: 28px 0 10px;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+      font-size: 1.25rem;
+    }
+
+    aside h2:first-child { margin-top: 0; }
+
+    .lede {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 8px 12px;
+      font-size: 0.95rem;
+    }
+
+    dt { color: var(--muted); }
+    dd { margin: 0; }
+
+    ul {
+      margin: 0;
+      padding-left: 1.15rem;
+    }
+
+    li { margin: 0 0 8px; line-height: 1.45; }
+    li::marker { color: var(--gold); }
+
+    .compare {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    .compare th, .compare td {
+      text-align: left;
+      padding: 8px 8px 8px 0;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    .compare th { color: var(--gold); font-weight: 600; }
+
+    .credit {
+      margin: 28px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .credit a { color: var(--gold); }
+
+    @media (max-width: 860px) {
+      body { grid-template-columns: 1fr; }
+      .stage, model-viewer { height: 72vh; min-height: 420px; }
+      model-viewer { height: 72vh; }
+      aside { max-height: none; border-left: 0; border-top: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <section class="stage">
+    <div class="stage-bar">
+      <div>
+        <h1>Kimberlite</h1>
+        <p class="formula">ultramafic · diamond host</p>
+      </div>
+      <div class="controls">
+        <button id="spin" type="button" aria-pressed="true">Rotate</button>
+        <button id="reset" type="button">Reset view</button>
+      </div>
+    </div>
+
+    <model-viewer
+      id="viewer"
+      src="igneous_rock_kimberlite.glb"
+      alt="Three-dimensional model of a kimberlite rock specimen"
+      camera-controls
+      touch-action="none"
+      auto-rotate
+      auto-rotate-delay="400"
+      rotation-per-second="18deg"
+      shadow-intensity="0.9"
+      exposure="1.05"
+      environment-image="neutral"
+      interaction-prompt="none"
+      camera-orbit="30deg 70deg auto"
+      min-camera-orbit="auto auto 50%"
+      max-camera-orbit="auto auto 280%"
+      field-of-view="28deg"
+    ></model-viewer>
+
+    <p class="hint">Drag to orbit · scroll to zoom · right-drag to pan</p>
+
+    <div id="fallback" class="fallback" hidden>
+      <div class="card">
+        <h2>Load the specimen</h2>
+        <p id="fallback-text">
+          Drop <strong>igneous_rock_kimberlite.glb</strong> onto this page.
+          A double-clicked file cannot fetch the model; browsers block that.
+        </p>
+        <p>
+          Or, in this folder, run <code>python -m http.server 8080</code>
+          and open <code>http://localhost:8080/Kimberlite.html</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <h2>Specimen</h2>
+    <p class="lede">
+      Kimberlite is a rare, ultramafic volcanic rock that rises from deep in the
+      mantle. It is famous as the main primary host of diamonds, often carrying
+      mantle xenoliths and xenocrysts in a fragmental groundmass.
+    </p>
+
+    <h2>Rock properties</h2>
+    <dl>
+      <dt>Type</dt><dd>Igneous · volcanic / hypabyssal</dd>
+      <dt>Composition</dt><dd>Ultramafic — olivine, phlogopite, pyroxene, carbonate</dd>
+      <dt>Silica</dt><dd>Very low (&lt;~45% SiO₂)</dd>
+      <dt>Texture</dt><dd>Often porphyritic or brecciated; fragmental “pipe” fill</dd>
+      <dt>Colour</dt><dd>Dark green-grey to bluish; weathers brown (“yellow ground”)</dd>
+      <dt>Density</dt><dd>About 2.5–2.8 g/cm³ (variable with alteration)</dd>
+      <dt>Key minerals</dt><dd>Olivine, phlogopite; may include diamond, garnet, ilmenite</dd>
+      <dt>Alteration</dt><dd>Serpentine and carbonate common near the surface</dd>
+    </dl>
+
+    <h2>Where it forms</h2>
+    <ul>
+      <li>Deep mantle melts that erupt through continental crust as carrot-shaped diatremes (“kimberlite pipes”).</li>
+      <li>Ancient cratons — stable continental cores thick enough to preserve diamonds.</li>
+      <li>Famous fields: Kimberley (South Africa), Yakutia (Russia), Canada, Botswana.</li>
+      <li>Fast ascent: magma can rise tens to hundreds of kilometres in hours, carrying diamonds before they graphitise.</li>
+      <li>Related rock: lamproite — another rare diamond host in some provinces.</li>
+    </ul>
+
+    <h2>Why it matters</h2>
+    <ul>
+      <li>Primary source of most mined diamonds; pipes and their weathered soils are exploration targets.</li>
+      <li>Mantle samples: xenoliths record composition and temperature deep below continents.</li>
+      <li>Links plate tectonics, craton thickness, and deep volatile-rich melts.</li>
+      <li>Economic geography: diamond mining shaped landscapes and settlements in several regions.</li>
+    </ul>
+
+    <h2>Kimberlite and basalt</h2>
+    <table class="compare">
+      <thead>
+        <tr><th></th><th>Kimberlite</th><th>Basalt</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Chemistry</td><td>Ultramafic</td><td>Mafic</td></tr>
+        <tr><td>Silica</td><td>Very low</td><td>~45–52%</td></tr>
+        <tr><td>Setting</td><td>Craton pipes</td><td>Ridges, hot spots, floods</td></tr>
+        <tr><td>Abundance</td><td>Rare</td><td>Very common</td></tr>
+        <tr><td>Diamonds</td><td>May host them</td><td>No</td></tr>
+        <tr><td>Ascent</td><td>Explosive, deep</td><td>Often quieter lava</td></tr>
+      </tbody>
+    </table>
+
+    <p class="credit">
+      Model: Digital Atlas of Ancient Life ·
+      <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>
+    </p>
+  </aside>
+
+  <script>
+    const viewer = document.getElementById("viewer");
+    const spin = document.getElementById("spin");
+    const fallback = document.getElementById("fallback");
+    const fallbackText = document.getElementById("fallback-text");
+    const startOrbit = "30deg 70deg auto";
+    const modelName = "igneous_rock_kimberlite.glb";
+
+    function showFallback(text) {
+      fallbackText.textContent = text;
+      fallback.hidden = false;
+    }
+
+    if (location.protocol === "file:") {
+      showFallback("Drop " + modelName + " onto this page. Opening the HTML by double-click blocks the model file.");
+    }
+
+    viewer.addEventListener("error", () => {
+      showFallback(modelName + " did not load. Drop the file here, or open this page from a local server.");
+    });
+
+    viewer.addEventListener("load", () => {
+      fallback.hidden = true;
+    });
+
+    spin.addEventListener("click", () => {
+      const on = spin.getAttribute("aria-pressed") !== "true";
+      spin.setAttribute("aria-pressed", String(on));
+      viewer.autoRotate = on;
+    });
+
+    document.getElementById("reset").addEventListener("click", () => {
+      viewer.cameraOrbit = startOrbit;
+      viewer.fieldOfView = "28deg";
+      viewer.cameraTarget = "auto auto auto";
+      viewer.jumpCameraToGoal();
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.target instanceof HTMLInputElement) return;
+      if (event.key === "r" || event.key === "R") document.getElementById("reset").click();
+      if (event.key === " ") {
+        event.preventDefault();
+        spin.click();
+      }
+    });
+
+    ["dragenter", "dragover"].forEach((name) => {
+      window.addEventListener(name, (event) => {
+        event.preventDefault();
+        fallback.hidden = false;
+        fallback.classList.add("hot");
+      });
+    });
+
+    window.addEventListener("dragleave", (event) => {
+      if (event.relatedTarget) return;
+      fallback.classList.remove("hot");
+    });
+
+    window.addEventListener("drop", (event) => {
+      event.preventDefault();
+      fallback.classList.remove("hot");
+      const file = [...event.dataTransfer.files].find((item) => /\.glb$/i.test(item.name));
+      if (!file) {
+        showFallback("Drop the .glb file (" + modelName + ").");
+        return;
+      }
+      if (viewer.src.startsWith("blob:")) URL.revokeObjectURL(viewer.src);
+      viewer.src = URL.createObjectURL(file);
+    });
+  </script>
+</body>
+</html>
