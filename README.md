@@ -2,3 +2,4 @@
 [Aragonite 3D Model](https://crisdg-99.github.io/3D-models/Aragonite.html)
 [Fluorite 3D Model](https://crisdg-99.github.io/3D-models/Fluorite.html)
 [Basalt 3D Viewer](https://crisdg-99.github.io/3D-models/Basalt.html)
+[Kimberlite 3D Viewer](https://crisdg-99.github.io/3D-models/Kimberlite.html)
