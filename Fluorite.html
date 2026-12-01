@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fluorite — 3D mineral specimen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,640&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <style>
+    :root {
+      --ink: #f3efe6;
+      --muted: #b7c0b8;
+      --line: rgba(243, 239, 230, 0.14);
+      --gold: #c4b6ef;
+      --panel: #161c1a;
+      --bg: #0c1110;
+      --viewer: #101614;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(300px, 420px);
+    }
+
+    .stage {
+      position: relative;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 40%, #2a2640 0%, var(--viewer) 62%);
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 100vh;
+      background: transparent;
+      --progress-bar-color: var(--gold);
+      --progress-bar-height: 3px;
+    }
+
+    .stage-bar {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding: 22px 24px;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(12, 17, 16, 0.72), transparent);
+    }
+
+    .stage-bar h1 {
+      margin: 0;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+      font-size: 2rem;
+      letter-spacing: -0.03em;
+    }
+
+    .formula {
+      margin: 2px 0 0;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: rgba(12, 17, 16, 0.55);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: 600 0.85rem "Source Sans 3", sans-serif;
+      cursor: pointer;
+    }
+
+    button[aria-pressed="true"] {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    button:hover { border-color: rgba(196, 182, 239, 0.75); }
+
+    .hint {
+      position: absolute;
+      z-index: 2;
+      left: 24px;
+      bottom: 20px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+
+    .fallback {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background: rgba(12, 17, 16, 0.78);
+    }
+
+    .fallback[hidden] { display: none; }
+
+    .fallback.hot .card { outline: 2px solid var(--gold); }
+
+    .card {
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px 22px 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+      font-size: 1.35rem;
+    }
+
+    .card p, .card li { color: var(--muted); line-height: 1.45; }
+    .card code {
+      color: var(--ink);
+      font-size: 0.86rem;
+    }
+
+    aside {
+      overflow: auto;
+      max-height: 100vh;
+      padding: 28px 26px 40px;
+      border-left: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    aside h2 {
+      margin: 28px 0 10px;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+      font-size: 1.25rem;
+    }
+
+    aside h2:first-child { margin-top: 0; }
+
+    .lede {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 8px 12px;
+      font-size: 0.95rem;
+    }
+
+    dt { color: var(--muted); }
+    dd { margin: 0; }
+
+    ul {
+      margin: 0;
+      padding-left: 1.15rem;
+    }
+
+    li { margin: 0 0 8px; line-height: 1.45; }
+    li::marker { color: var(--gold); }
+
+    .compare {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    .compare th, .compare td {
+      text-align: left;
+      padding: 8px 8px 8px 0;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    .compare th { color: var(--gold); font-weight: 600; }
+
+    .more {
+      margin: 28px 0 0;
+      font-size: 0.92rem;
+    }
+
+    .more a { color: var(--gold); }
+
+    @media (max-width: 860px) {
+      body { grid-template-columns: 1fr; }
+      .stage, model-viewer { height: 72vh; min-height: 420px; }
+      model-viewer { height: 72vh; }
+      aside { max-height: none; border-left: 0; border-top: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <section class="stage">
+    <div class="stage-bar">
+      <div>
+        <h1>Fluorite</h1>
+        <p class="formula">CaF₂ · halide</p>
+      </div>
+      <div class="controls">
+        <button id="spin" type="button" aria-pressed="true">Rotate</button>
+        <button id="reset" type="button">Reset view</button>
+      </div>
+    </div>
+
+    <model-viewer
+      id="viewer"
+      src="Fluorite.glb"
+      alt="Three-dimensional model of a fluorite crystal cluster"
+      camera-controls
+      touch-action="none"
+      auto-rotate
+      auto-rotate-delay="400"
+      rotation-per-second="18deg"
+      shadow-intensity="0.85"
+      exposure="1.15"
+      environment-image="neutral"
+      interaction-prompt="none"
+      camera-orbit="25deg 72deg auto"
+      min-camera-orbit="auto auto 50%"
+      max-camera-orbit="auto auto 280%"
+      field-of-view="28deg"
+    ></model-viewer>
+
+    <p class="hint">Drag to orbit · scroll to zoom · right-drag to pan</p>
+
+    <div id="fallback" class="fallback" hidden>
+      <div class="card">
+        <h2>Load the specimen</h2>
+        <p id="fallback-text">
+          Drop <strong>Fluorite.glb</strong> onto this page.
+          A double-clicked file cannot fetch the model; browsers block that.
+        </p>
+        <p>
+          Or, in this folder, run <code>python -m http.server 8080</code>
+          and open <code>http://localhost:8080/Fluorite.html</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <h2>Specimen</h2>
+    <p class="lede">
+      Fluorite is calcium fluoride. It grows as cubes, defines hardness 4 on
+      the Mohs scale, and breaks along octahedral planes. Colour is a poor
+      clue: purple, green, yellow, blue, and colourless crystals are all common.
+    </p>
+
+    <h2>Physical properties</h2>
+    <dl>
+      <dt>Formula</dt><dd>CaF₂</dd>
+      <dt>Class</dt><dd>Halide</dd>
+      <dt>System</dt><dd>Isometric (cubic)</dd>
+      <dt>Habit</dt><dd>Cubes; also octahedra and intergrown cubes</dd>
+      <dt>Colour</dt><dd>Purple, green, yellow, blue, colourless; often banded</dd>
+      <dt>Lustre</dt><dd>Vitreous</dd>
+      <dt>Hardness</dt><dd>4 (Mohs)</dd>
+      <dt>Density</dt><dd>About 3.18 g/cm³</dd>
+      <dt>Streak</dt><dd>White</dd>
+      <dt>Cleavage</dt><dd>Perfect octahedral, in four directions</dd>
+      <dt>Acid</dt><dd>Does not fizz in cold dilute HCl</dd>
+    </dl>
+
+    <h2>Where it forms</h2>
+    <ul>
+      <li>Hydrothermal veins, often with quartz, calcite, galena, sphalerite, and barite.</li>
+      <li>Low-temperature ore deposits in limestone, including Mississippi Valley-type lead–zinc ores.</li>
+      <li>Some granites and pegmatites, as a late-stage mineral.</li>
+      <li>Cubes may be intergrown. Broken pieces show triangular octahedral faces even when the crystal grew as a cube.</li>
+    </ul>
+
+    <h2>Why it matters</h2>
+    <ul>
+      <li>The reference mineral for Mohs hardness 4: it scratches calcite and is scratched by apatite.</li>
+      <li>A field clue to hydrothermal fluids and to veins that may carry metal ores.</li>
+      <li>The word fluorescence comes from fluorite. Many specimens glow under ultraviolet light; colour in daylight does not predict the glow.</li>
+      <li>Halite is also cubic, but it is softer (2½), tastes salty, and has cubic cleavage rather than octahedral.</li>
+    </ul>
+
+    <h2>Fluorite and calcite</h2>
+    <table class="compare">
+      <thead>
+        <tr><th></th><th>Fluorite</th><th>Calcite</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Formula</td><td>CaF₂</td><td>CaCO₃</td></tr>
+        <tr><td>System</td><td>Isometric</td><td>Trigonal</td></tr>
+        <tr><td>Habit</td><td>Cubes</td><td>Rhombs, scalenohedra</td></tr>
+        <tr><td>Hardness</td><td>4</td><td>3</td></tr>
+        <tr><td>Density</td><td>~3.18</td><td>~2.71</td></tr>
+        <tr><td>Cleavage</td><td>Octahedral</td><td>Perfect rhombohedral</td></tr>
+        <tr><td>Acid</td><td>No fizz</td><td>Fizzes in cold dilute HCl</td></tr>
+      </tbody>
+    </table>
+
+    <p class="more"><a href="Aragonite.html">Aragonite specimen</a></p>
+  </aside>
+
+  <script>
+    const viewer = document.getElementById("viewer");
+    const spin = document.getElementById("spin");
+    const fallback = document.getElementById("fallback");
+    const fallbackText = document.getElementById("fallback-text");
+    const startOrbit = "25deg 72deg auto";
+
+    function showFallback(text) {
+      fallbackText.textContent = text;
+      fallback.hidden = false;
+    }
+
+    if (location.protocol === "file:") {
+      showFallback("Drop Fluorite.glb onto this page. Opening the HTML by double-click blocks the model file.");
+    }
+
+    viewer.addEventListener("error", () => {
+      showFallback("Fluorite.glb did not load. Drop the file here, or open this page from a local server.");
+    });
+
+    viewer.addEventListener("load", () => {
+      fallback.hidden = true;
+    });
+
+    spin.addEventListener("click", () => {
+      const on = spin.getAttribute("aria-pressed") !== "true";
+      spin.setAttribute("aria-pressed", String(on));
+      viewer.autoRotate = on;
+    });
+
+    document.getElementById("reset").addEventListener("click", () => {
+      viewer.cameraOrbit = startOrbit;
+      viewer.fieldOfView = "28deg";
+      viewer.cameraTarget = "auto auto auto";
+      viewer.jumpCameraToGoal();
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.target instanceof HTMLInputElement) return;
+      if (event.key === "r" || event.key === "R") document.getElementById("reset").click();
+      if (event.key === " ") {
+        event.preventDefault();
+        spin.click();
+      }
+    });
+
+    ["dragenter", "dragover"].forEach((name) => {
+      window.addEventListener(name, (event) => {
+        event.preventDefault();
+        fallback.hidden = false;
+        fallback.classList.add("hot");
+      });
+    });
+
+    window.addEventListener("dragleave", (event) => {
+      if (event.relatedTarget) return;
+      fallback.classList.remove("hot");
+    });
+
+    window.addEventListener("drop", (event) => {
+      event.preventDefault();
+      fallback.classList.remove("hot");
+      const file = [...event.dataTransfer.files].find((item) => /\.glb$/i.test(item.name));
+      if (!file) {
+        showFallback("Drop the .glb file (Fluorite.glb).");
+        return;
+      }
+      if (viewer.src.startsWith("blob:")) URL.revokeObjectURL(viewer.src);
+      viewer.src = URL.createObjectURL(file);
+    });
+  </script>
+</body>
+</html>
