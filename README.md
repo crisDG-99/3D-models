@@ -1,3 +1,4 @@
 # 3D-models Minerals
-[View Aragonite 3D Model](https://crisdg-99.github.io/3D-models/Aragonite.html)
-[View Fluorite 3D Model](https://crisdg-99.github.io/3D-models/Fluorite.html)
+[Aragonite 3D Model](https://crisdg-99.github.io/3D-models/Aragonite.html)
+[Fluorite 3D Model](https://crisdg-99.github.io/3D-models/Fluorite.html)
+[Basalt 3D Viewer](https://crisdg-99.github.io/3D-models/Basalt.html)
