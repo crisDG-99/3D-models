@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hong Kong geology map — GEOG2006 (opacity)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,640&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --ink: #1f2a28;
+      --muted: #5c6b66;
+      --line: rgba(31, 42, 40, 0.12);
+      --accent: #b56a2b;
+      --panel: #f7f4ee;
+      --bg: #eef2f0;
+      --stage: #d9e4ec;
+      --granite: #d46a80;
+      --volcanic: #2f9a88;
+      --sedimentary: #b07a45;
+      --superficial: #d9b84a;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 400px);
+    }
+
+    .stage {
+      position: relative;
+      min-height: 100vh;
+      background: var(--stage);
+    }
+
+    #map {
+      width: 100%;
+      height: 100vh;
+      background: #c5d6e2;
+    }
+
+    .stage-bar {
+      position: absolute;
+      z-index: 1000;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding: 18px 20px;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(247, 244, 238, 0.92), transparent);
+    }
+
+    .stage-bar h1 {
+      margin: 0;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+      font-size: 1.75rem;
+      letter-spacing: -0.03em;
+    }
+
+    .formula {
+      margin: 2px 0 0;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      font-size: 0.9rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .views {
+      display: flex;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .legend button,
+    .views button {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font: 600 0.8rem "Source Sans 3", sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(31, 42, 40, 0.06);
+    }
+
+    .legend button[aria-pressed="false"] { opacity: 0.42; }
+    .views button[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .legend button:hover,
+    .views button:hover { border-color: rgba(181, 106, 43, 0.55); }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .swatch.granite { background: var(--granite); }
+    .swatch.volcanic { background: var(--volcanic); }
+    .swatch.sedimentary { background: var(--sedimentary); }
+    .swatch.superficial { background: var(--superficial); }
+
+    .hint {
+      position: absolute;
+      z-index: 1000;
+      left: 16px;
+      bottom: 16px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+
+    .hover-card {
+      position: absolute;
+      z-index: 1100;
+      min-width: 220px;
+      max-width: 300px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 12px 28px rgba(31, 42, 40, 0.14);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease;
+    }
+
+    .hover-card.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hover-card .tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .hover-card h3 {
+      margin: 0 0 6px;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+      font-size: 1.05rem;
+    }
+
+    .hover-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .fallback {
+      position: absolute;
+      z-index: 1200;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background: rgba(238, 242, 240, 0.88);
+    }
+
+    .fallback[hidden] { display: none; }
+
+    .card {
+      max-width: 460px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+    }
+
+    .card p { color: var(--muted); line-height: 1.45; }
+    .card code { color: var(--ink); font-size: 0.86rem; }
+
+    aside {
+      overflow: auto;
+      max-height: 100vh;
+      padding: 28px 24px 40px;
+      border-left: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    aside h2 {
+      margin: 26px 0 10px;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+      font-size: 1.2rem;
+    }
+
+    aside h2:first-child { margin-top: 0; }
+
+    .lede {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 1.15rem;
+    }
+
+    li { margin: 0 0 8px; line-height: 1.45; }
+    li::marker { color: var(--accent); }
+
+    .opacity-tool {
+      margin: 0 0 4px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .opacity-tool .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .opacity-tool label {
+      font: 600 0.9rem "Source Sans 3", sans-serif;
+    }
+
+    .opacity-tool #opacityValue {
+      color: var(--accent);
+      font: 600 0.9rem "Source Sans 3", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .opacity-tool input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .opacity-tool .ends {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .detail {
+      margin-top: 8px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      min-height: 120px;
+    }
+
+    .detail .empty { color: var(--muted); margin: 0; }
+    .detail h3 {
+      margin: 0 0 6px;
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 520;
+      font-size: 1.1rem;
+    }
+    .detail p { margin: 0; color: var(--muted); line-height: 1.45; }
+
+    .credit {
+      margin: 28px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .credit a { color: var(--accent); }
+
+    .leaflet-container { background: #c5d6e2; font: inherit; }
+    .leaflet-control-attribution {
+      background: rgba(255, 255, 255, 0.82) !important;
+      color: var(--muted) !important;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a { color: var(--accent) !important; }
+    .leaflet-control-zoom a {
+      background: rgba(255, 255, 255, 0.94) !important;
+      color: var(--ink) !important;
+      border-color: var(--line) !important;
+    }
+
+    @media (max-width: 860px) {
+      body { grid-template-columns: 1fr; }
+      .stage, #map { height: 68vh; min-height: 420px; }
+      #map { height: 68vh; }
+      aside { max-height: none; border-left: 0; border-top: 1px solid var(--line); }
+      .legend { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <section class="stage">
+    <div class="stage-bar">
+      <div>
+        <h1>Hong Kong geology</h1>
+        <p class="formula">GEOG2006 · solid &amp; superficial map</p>
+      </div>
+      <div class="toolbar">
+        <div class="views" id="views" aria-label="Map extent">
+          <button type="button" data-view="world" aria-pressed="false">World</button>
+          <button type="button" data-view="hongkong" aria-pressed="true">Hong Kong</button>
+        </div>
+        <div class="legend" id="legend" aria-label="Rock type filters">
+          <button type="button" data-cat="granite" aria-pressed="true"><span class="swatch granite"></span>Granite</button>
+          <button type="button" data-cat="volcanic" aria-pressed="true"><span class="swatch volcanic"></span>Volcanic</button>
+          <button type="button" data-cat="sedimentary" aria-pressed="true"><span class="swatch sedimentary"></span>Sedimentary</button>
+          <button type="button" data-cat="superficial" aria-pressed="true"><span class="swatch superficial"></span>Superficial</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="map" role="application" aria-label="Interactive Hong Kong geological map on a world basemap"></div>
+    <div id="hoverCard" class="hover-card" hidden></div>
+    <p class="hint">World map behind · only Hong Kong is coloured · hover a patch · click for notes</p>
+
+    <div id="fallback" class="fallback" hidden>
+      <div class="card">
+        <h2>Load the map data</h2>
+        <p id="fallback-text">
+          This page needs <code>hk_geology_simple.geojson</code> in the same folder.
+          Open it from a local server (browsers block map files opened by double-click).
+        </p>
+        <p>
+          In this folder run <code>python -m http.server 8080</code>
+          then open <code>http://localhost:8080/HongKong_Geology.html</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <h2>Why the colours?</h2>
+    <p class="lede">
+      The basemap is the wider world; only Hong Kong is coloured by rock type.
+      Different colours mark different rock bodies — each patch is a clue to a
+      separate history. Lecture 3 uses Hong Kong as the local outdoor lab for
+      igneous rocks: most of the uplands are Cretaceous granite or volcanic tuff.
+    </p>
+
+    <h2>Overlay clarity</h2>
+    <div class="opacity-tool">
+      <div class="row">
+        <label for="opacity">Colour transparency</label>
+        <span id="opacityValue">78%</span>
+      </div>
+      <input id="opacity" type="range" min="15" max="100" value="78" step="1" aria-valuemin="15" aria-valuemax="100" aria-valuenow="78" />
+      <div class="ends"><span>Clearer basemap</span><span>Stronger colours</span></div>
+    </div>
+
+    <h2>Selected unit</h2>
+    <div class="detail" id="detail">
+      <p class="empty">Hover or tap a coloured area on the map.</p>
+    </div>
+
+    <h2>Colour key (CEDD style)</h2>
+    <ul>
+      <li><strong style="color:var(--granite)">Pink / red</strong> — granitic (intrusive) rocks: cooled slowly at depth; phaneritic texture.</li>
+      <li><strong style="color:var(--volcanic)">Green / teal</strong> — volcanic rocks: tuffs, lavas, rhyolite dykes; often fine-grained or fragmental.</li>
+      <li><strong style="color:var(--sedimentary)">Brown</strong> — sedimentary rocks: older Palaeozoic units and younger red beds in the northeast.</li>
+      <li><strong style="color:var(--superficial)">Yellow</strong> — superficial deposits and reclamation: young cover on valley floors and coasts.</li>
+    </ul>
+
+    <h2>Lecture 3 highlights</h2>
+    <ul>
+      <li><strong>Granite plutons</strong> — felsic intrusive rock under much of the upland terrain; now exposed by long erosion.</li>
+      <li><strong>High Island Formation</strong> — welded rhyolitic tuff from explosive volcanism; Sai Kung columns formed in tuff, not basalt.</li>
+      <li><strong>Lantau dyke swarm</strong> — parallel dykes (rhyolite to basalt) recording crustal extension.</li>
+      <li><strong>Geopark</strong> — UNESCO Global Geopark protects key granite and volcanic outcrops.</li>
+    </ul>
+
+    <p class="credit">
+      Map data: Hong Kong Geological Survey / GEO, CEDD — 1:100,000 solid &amp; superficial geology (open data).
+      Teaching page for GEOG2006 revision; simplified into four colour groups for clarity.
+    </p>
+  </aside>
+
+  <script>
+    const COLORS = {
+      granite: "#d47a8c",
+      volcanic: "#4a9b8c",
+      sedimentary: "#a67c52",
+      superficial: "#e6c96a"
+    };
+
+    const CATEGORY_LABEL = {
+      granite: "Granitic rock",
+      volcanic: "Volcanic rock",
+      sedimentary: "Sedimentary rock",
+      superficial: "Superficial deposit"
+    };
+
+    const FORMATIONS = {
+      Csl: { name: "Lok Ma Chau Formation", blurb: "Carboniferous metasedimentary rocks — sandstone, carbonaceous siltstone, conglomerate (San Tin Group)." },
+      Csy: { name: "Yuen Long Formation", blurb: "Carboniferous marble (not at surface). Metasedimentary rocks of the San Tin Group." },
+      Db: { name: "Bluff Head Formation", blurb: "Devonian quartz sandstone, siltstone, and conglomerate — among Hong Kong’s oldest exposed rocks." },
+      Ep: { name: "Ping Chau Formation", blurb: "Eocene thinly bedded dolomitic and calcareous siltstone — young sedimentary rock in the northeast." },
+      Jc: { name: "Tolo Channel Formation", blurb: "Jurassic siltstone and fossiliferous mudstone — pre-volcanic sedimentary rocks." },
+      Jkd: { name: "East Lantau Rhyodacite", blurb: "Feldsparphyric rhyodacite to porphyritic granite dykes (Kwai Chung Suite) — part of the dyke story in Lecture 3." },
+      Jkl: { name: "South Lamma Granite", blurb: "Medium-grained biotite granite — intrusive felsic rock that cooled slowly at depth." },
+      Jkn: { name: "Needle Hill Granite", blurb: "Fine- to medium-grained granite of the Kwai Chung Suite — a classic Hong Kong pluton." },
+      Jko: { name: "East Lantau Rhyolite", blurb: "Feldsparphyric rhyolite to porphyritic granite dykes — matches the Lantau dyke-swarm theme." },
+      Jks: { name: "Sham Chung Rhyolite", blurb: "Flow-banded porphyritic rhyolite sill — volcanic / near-surface felsic rock." },
+      Jkt: { name: "Sha Tin Granite", blurb: "Coarse to medium biotite granite — phaneritic intrusive rock." },
+      Jll: { name: "Lai Chi Chong Formation", blurb: "Coarse ash crystal tuff with mudstone and rhyolite — Lantau Volcanic Group." },
+      Jlu: { name: "Lantau Volcanic Group", blurb: "Fine ash vitric tuff and flow-banded rhyolite lava — explosive volcanic products." },
+      Jma: { name: "Tai Lam Granite", blurb: "Porphyritic to fine-grained leucogranite (Lamma Suite)." },
+      Jmc: { name: "Chek Lap Kok Granite", blurb: "Fine-grained leucogranite — intrusive felsic rock." },
+      Jml: { name: "Lantau Granite", blurb: "Megacrystic coarse biotite granite — large feldspar crystals record slow cooling at depth." },
+      Jms: { name: "Tsing Shan Granite", blurb: "Two-mica granite of the Lamma Suite." },
+      Jmt: { name: "Tai Po Granodiorite", blurb: "Porphyritic granodiorite — intermediate–felsic intrusive rock." },
+      Jo: { name: "Tai O Formation", blurb: "Jurassic sandstone and siltstone — sedimentary rocks on western Lantau." },
+      Jtl: { name: "Sai Kau Kong Formation", blurb: "Flow-banded dacite lava and vitric tuff — Tsuen Wan Volcanic Group." },
+      Jtm: { name: "Tai Mo Shan Formation", blurb: "Lapilli-bearing coarse ash crystal tuff — builds much of the central New Territories uplands." },
+      Jts: { name: "Shing Mun Formation", blurb: "Coarse ash crystal tuff and tuff breccia — explosive volcanic deposits." },
+      Jty: { name: "Yim Tin Tsai Formation", blurb: "Lapilli-bearing coarse ash crystal tuff — Tsuen Wan Volcanic Group." },
+      Ju: { name: "Tuen Mun Formation", blurb: "Andesite lava and fine ash crystal tuff — more intermediate volcanic rocks." },
+      Kcc: { name: "Chi Ma Wan Granite", blurb: "Medium-grained biotite granite (Cheung Chau Suite)." },
+      Kcl: { name: "Luk Keng Quartz Monzonite", blurb: "Megacrystic fine-grained quartz monzonite — intrusive rock." },
+      Kcs: { name: "Shui Chuen O Granite", blurb: "Porphyritic fine- to medium-grained granite." },
+      Kct: { name: "Shan Tei Tong Rhyodacite", blurb: "Feldsparphyric rhyodacite to porphyritic granite dykes." },
+      Ki: { name: "Port Island Formation", blurb: "Cretaceous red conglomerate and sandstone — post-volcanic sedimentary red beds." },
+      Kk: { name: "Kat O Formation", blurb: "Calcareous breccia, conglomerate, and coarse sandstone." },
+      Kkh: { name: "High Island Formation", blurb: "Welded fine ash vitric tuff — Lecture 3 highlight. Sai Kung’s famous columns formed here in rhyolitic tuff, not basalt." },
+      Kku: { name: "Kau Sai Chau Volcanic Group", blurb: "Eutaxitic vitric tuff and rhyolite lava — explosive Cretaceous volcanism." },
+      Kkw: { name: "Clear Water Bay Formation", blurb: "Flow-banded rhyolite lava, breccia, and eutaxitic vitric tuff." },
+      Klb: { name: "Mount Butler Granite", blurb: "Fine- to medium-grained biotite granite (Lion Rock Suite)." },
+      Kld: { name: "D’Aguilar Quartz Monzonite", blurb: "Porphyritic quartz monzonite — intrusive rock of southern Hong Kong Island." },
+      Klf: { name: "Tong Fuk Quartz Monzonite", blurb: "Porphyritic fine-grained quartz monzonite." },
+      Klk: { name: "Kowloon Granite", blurb: "Medium-grained biotite granite centred on Victoria Harbour — a major urban pluton." },
+      Kll: { name: "Fan Lau Granite", blurb: "Porphyritic fine-grained biotite granite." },
+      Klp: { name: "Po Toi Granite", blurb: "Megacrystic to fine biotite granite — southern islands." },
+      Kls: { name: "Sok Kwu Wan Granite", blurb: "Megacrystic medium-grained biotite granite." },
+      Klt: { name: "Tei Tong Tsui Quartz Monzonite", blurb: "Porphyritic quartz monzonite (Lion Rock Suite)." },
+      Kp: { name: "Pat Sin Leng Formation", blurb: "Red conglomerate, sandstone, and siltstone — fault-basin red beds in the northeast." },
+      Kra: { name: "Ap Lei Chau Formation", blurb: "Eutaxitic fine ash vitric tuff — Repulse Bay Volcanic Group." },
+      Krc: { name: "Che Kwu Shan Formation", blurb: "Eutaxitic crystal-bearing vitric tuff with minor tuff breccia." },
+      Krd: { name: "Mount Davis Formation", blurb: "Coarse ash crystal tuff with tuffaceous siltstone — western Hong Kong Island volcanics." },
+      Krl: { name: "Long Harbour Formation", blurb: "Coarse ash crystal tuff — Repulse Bay Volcanic Group." },
+      Krm: { name: "Mang Kung Uk Formation", blurb: "Tuffaceous siltstone with vitric tuff — mixed volcanic–sedimentary deposits." },
+      Krn: { name: "Ngo Mei Chau Formation", blurb: "Eutaxitic fine ash vitric tuff and lapilli tuff." },
+      Krp: { name: "Pan Long Wan Formation", blurb: "Trachydacite lava — volcanic flow rock." },
+      Pt: { name: "Tolo Harbour Formation", blurb: "Permian calcareous sandstone, siltstone, mudstone, and limestone." },
+      Q: { name: "Quaternary deposits", blurb: "Young alluvium and colluvium on valley floors and slopes — not bedrock." },
+      R: { name: "Reclamation", blurb: "Made ground of sand and rock fill along the modern coastline." }
+    };
+
+    const CATEGORY_BLURB = {
+      granite: "Intrusive igneous rock: magma cooled slowly underground (phaneritic). Lecture 3 links this to granite–rhyolite pairs and plutons.",
+      volcanic: "Extrusive or near-surface igneous rock: lava, tuff, or dykes. Fine grains or fragments record fast cooling or explosive eruption.",
+      sedimentary: "Rock formed from deposited sediment. In Hong Kong these include older Palaeozoic units and younger red beds.",
+      superficial: "Loose or weakly consolidated cover — alluvium, colluvium, or reclamation — overlying solid geology."
+    };
+
+    const visible = { granite: true, volcanic: true, sedimentary: true, superficial: true };
+    let overlayOpacity = 0.78;
+    const fallback = document.getElementById("fallback");
+    const fallbackText = document.getElementById("fallback-text");
+    const hoverCard = document.getElementById("hoverCard");
+    const detail = document.getElementById("detail");
+    const opacityInput = document.getElementById("opacity");
+    const opacityValue = document.getElementById("opacityValue");
+
+    const map = L.map("map", {
+      zoomControl: true,
+      attributionControl: true,
+      worldCopyJump: true,
+      minZoom: 2
+    }).setView([20, 20], 2);
+
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+      maxZoom: 16
+    }).addTo(map);
+
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Labels &copy; Esri",
+      maxZoom: 16,
+      opacity: 0.9
+    }).addTo(map);
+
+    function infoFor(code, category) {
+      const f = FORMATIONS[code] || { name: code, blurb: CATEGORY_BLURB[category] || "" };
+      return {
+        code,
+        category,
+        categoryLabel: CATEGORY_LABEL[category] || category,
+        name: f.name,
+        blurb: f.blurb
+      };
+    }
+
+    function paintDetail(info) {
+      detail.innerHTML =
+        '<p class="tag" style="color:var(--accent);margin:0 0 4px;font-size:0.75rem;letter-spacing:0.06em;text-transform:uppercase">' +
+        info.categoryLabel + " · " + info.code +
+        "</p><h3>" + info.name + "</h3><p>" + info.blurb + "</p><p style='margin-top:8px'>" +
+        CATEGORY_BLURB[info.category] + "</p>";
+    }
+
+    function styleFeature(feature) {
+      const cat = feature.properties.category;
+      return {
+        color: "#2a3a36",
+        weight: 0.45,
+        opacity: visible[cat] ? Math.min(0.7, overlayOpacity + 0.05) : 0,
+        fillColor: COLORS[cat] || "#888",
+        fillOpacity: visible[cat] ? overlayOpacity : 0,
+        stroke: visible[cat]
+      };
+    }
+
+    function refreshOverlayStyles() {
+      if (!geoLayer) return;
+      geoLayer.eachLayer((layer) => geoLayer.resetStyle(layer));
+    }
+
+    let geoLayer = null;
+    let hkBounds = null;
+
+    function setViewMode(mode) {
+      document.querySelectorAll("#views button").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.view === mode));
+      });
+      if (mode === "world") {
+        map.setView([20, 20], 2, { animate: true });
+      } else if (hkBounds) {
+        map.fitBounds(hkBounds, { padding: [28, 28], animate: true });
+      } else {
+        map.setView([22.35, 114.15], 11, { animate: true });
+      }
+    }
+
+    function placeHover(latlng, info) {
+      const point = map.latLngToContainerPoint(latlng);
+      const stage = document.querySelector(".stage").getBoundingClientRect();
+      let left = point.x + 16;
+      let top = point.y + 16;
+      hoverCard.hidden = false;
+      hoverCard.classList.add("show");
+      hoverCard.innerHTML =
+        '<div class="tag">' + info.categoryLabel + "</div><h3>" + info.name +
+        "</h3><p>" + info.blurb + "</p>";
+      const w = 280;
+      const h = hoverCard.offsetHeight || 120;
+      if (left + w > stage.width - 12) left = point.x - w - 12;
+      if (top + h > stage.height - 12) top = point.y - h - 12;
+      hoverCard.style.left = Math.max(8, left) + "px";
+      hoverCard.style.top = Math.max(8, top) + "px";
+    }
+
+    function hideHover() {
+      hoverCard.classList.remove("show");
+      hoverCard.hidden = true;
+    }
+
+    function showFallback(msg) {
+      fallbackText.textContent = msg;
+      fallback.hidden = false;
+    }
+
+    if (location.protocol === "file:") {
+      showFallback("Open this page from a local server so the GeoJSON can load. Double-clicking the HTML file blocks the map data.");
+    }
+
+    fetch("hk_geology_simple.geojson")
+      .then((r) => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then((data) => {
+        fallback.hidden = true;
+        geoLayer = L.geoJSON(data, {
+          style: styleFeature,
+          onEachFeature(feature, layer) {
+            const info = infoFor(feature.properties.Geol_Type, feature.properties.category);
+            layer.on({
+              mouseover(e) {
+                if (!visible[info.category]) return;
+                layer.setStyle({
+                  weight: 1.6,
+                  fillOpacity: Math.min(1, overlayOpacity + 0.14),
+                  color: "#1f2a28"
+                });
+                placeHover(e.latlng, info);
+              },
+              mousemove(e) {
+                if (!visible[info.category]) return;
+                placeHover(e.latlng, info);
+              },
+              mouseout() {
+                geoLayer.resetStyle(layer);
+                hideHover();
+              },
+              click() {
+                if (!visible[info.category]) return;
+                paintDetail(info);
+                setViewMode("hongkong");
+                map.fitBounds(layer.getBounds(), { padding: [30, 30], maxZoom: 13 });
+              }
+            });
+          }
+        }).addTo(map);
+        hkBounds = geoLayer.getBounds();
+        // Start on the world map so Hong Kong is the coloured highlight, then ease in.
+        map.setView([20, 20], 2);
+        setTimeout(() => setViewMode("hongkong"), 900);
+      })
+      .catch(() => {
+        showFallback("Could not load hk_geology_simple.geojson. Keep it next to this HTML file and open via a local server.");
+      });
+
+    document.getElementById("legend").addEventListener("click", (event) => {
+      const btn = event.target.closest("button[data-cat]");
+      if (!btn || !geoLayer) return;
+      const cat = btn.dataset.cat;
+      visible[cat] = !visible[cat];
+      btn.setAttribute("aria-pressed", String(visible[cat]));
+      refreshOverlayStyles();
+    });
+
+    document.getElementById("views").addEventListener("click", (event) => {
+      const btn = event.target.closest("button[data-view]");
+      if (!btn) return;
+      setViewMode(btn.dataset.view);
+    });
+
+    opacityInput.addEventListener("input", () => {
+      const pct = Number(opacityInput.value);
+      overlayOpacity = pct / 100;
+      opacityValue.textContent = pct + "%";
+      opacityInput.setAttribute("aria-valuenow", String(pct));
+      refreshOverlayStyles();
+    });
+  </script>
+</body>
+</html>
