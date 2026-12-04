@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mount Fuji — eruption process &amp; historical impacts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Literata:opsz,wght@7..72,500;7..72,650&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <style>
+    :root {
+      --ink: #1c2430;
+      --muted: #5a6675;
+      --line: rgba(28, 36, 48, 0.12);
+      --paper: #f4f1ea;
+      --panel: #fffdf8;
+      --sky: #d7e4ef;
+      --accent: #b33a2b;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "DM Sans", "Segoe UI", sans-serif;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(340px, 440px);
+      min-height: 100vh;
+    }
+
+    .stage {
+      position: relative;
+      background: linear-gradient(180deg, #c9d9e8 0%, var(--sky) 45%, #e8e2d6 100%);
+      border-right: 1px solid var(--line);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    model-viewer {
+      width: 100%;
+      flex: 1;
+      min-height: 62vh;
+      background: transparent;
+      --progress-bar-color: var(--accent);
+      --progress-bar-height: 3px;
+    }
+
+    .topbar {
+      position: absolute;
+      z-index: 5;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 18px 20px;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(244, 241, 234, 0.92), transparent);
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-family: Literata, Georgia, serif;
+      font-weight: 650;
+      font-size: 1.85rem;
+      letter-spacing: -0.03em;
+    }
+
+    .topbar .sub {
+      margin: 4px 0 0;
+      color: var(--accent);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .top-tools {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .tool-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .zoom-tool, .tool-btn {
+      background: rgba(255, 253, 248, 0.94);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(28, 36, 48, 0.06);
+    }
+
+    .zoom-tool {
+      padding: 10px 12px;
+      min-width: 150px;
+    }
+
+    .zoom-tool label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .zoom-tool input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .tool-btn {
+      padding: 8px 14px;
+      font: 600 0.82rem "DM Sans", sans-serif;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .tool-btn:hover { border-color: rgba(179, 58, 43, 0.45); }
+
+    .hint {
+      position: absolute;
+      z-index: 5;
+      left: 20px;
+      bottom: 88px;
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: rgba(255, 253, 248, 0.88);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      pointer-events: none;
+    }
+
+    .Hotspot {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: default;
+    }
+
+    .HotspotAnnotation {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transform: translateY(-8px);
+      filter: drop-shadow(0 4px 10px rgba(28, 36, 48, 0.25));
+    }
+
+    .HotspotAnnotation .arrow {
+      width: 0;
+      height: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 14px solid var(--accent);
+    }
+
+    .HotspotAnnotation .label {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 5px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .Hotspot[hidden] { display: none !important; }
+
+    .process-bar {
+      position: absolute;
+      z-index: 6;
+      left: 20px;
+      right: 20px;
+      bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 248, 0.95);
+      box-shadow: 0 10px 28px rgba(28, 36, 48, 0.08);
+    }
+
+    .process-bar .title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .scale {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .scale button {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--accent);
+      font: 700 0.95rem "DM Sans", sans-serif;
+      cursor: pointer;
+    }
+
+    .scale button:hover,
+    .scale button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .popup {
+      position: absolute;
+      z-index: 7;
+      left: 20px;
+      bottom: 78px;
+      max-width: min(420px, calc(100% - 40px));
+      padding: 14px 16px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #fff;
+      box-shadow: 0 14px 34px rgba(28, 36, 48, 0.16);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .popup.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .popup .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .popup h3 {
+      margin: 0 0 6px;
+      font-family: Literata, Georgia, serif;
+      font-weight: 650;
+      font-size: 1.1rem;
+    }
+
+    .popup p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .popup .close {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: 600 0.8rem "DM Sans", sans-serif;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    aside {
+      overflow: auto;
+      max-height: 100vh;
+      background: var(--panel);
+      padding: 22px 20px 36px;
+    }
+
+    aside h2 {
+      margin: 0 0 8px;
+      font-family: Literata, Georgia, serif;
+      font-weight: 650;
+      font-size: 1.2rem;
+    }
+
+    aside h3 {
+      margin: 20px 0 8px;
+      font-family: Literata, Georgia, serif;
+      font-weight: 650;
+      font-size: 1.05rem;
+    }
+
+    .lede {
+      margin: 0 0 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.92rem;
+    }
+
+    .map-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    #impactMap {
+      width: 100%;
+      height: 280px;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding: 10px 12px 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .map-legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+
+    .eruptions {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .eruption {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 12px 14px;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      font: inherit;
+      width: 100%;
+    }
+
+    .eruption:hover { border-color: rgba(179, 58, 43, 0.4); }
+
+    .eruption.active {
+      border-color: var(--accent);
+      background: #fff7f5;
+    }
+
+    .eruption .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .eruption .year {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.85rem;
+    }
+
+    .eruption .vei {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .eruption .name {
+      margin: 4px 0 0;
+      font-family: Literata, Georgia, serif;
+      font-weight: 650;
+      font-size: 1rem;
+    }
+
+    .eruption .blurb {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.35;
+    }
+
+    .detail {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      padding: 14px 16px;
+      min-height: 160px;
+    }
+
+    .detail h4 {
+      margin: 0 0 8px;
+      font-family: Literata, Georgia, serif;
+      font-weight: 650;
+      font-size: 1.05rem;
+    }
+
+    .detail dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 6px 10px;
+      font-size: 0.88rem;
+    }
+
+    .detail dt { color: var(--muted); }
+    .detail dd { margin: 0; line-height: 1.35; }
+
+    .detail .note {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .severity {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .severity .bar {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f6d4c8, #e07a55, #8b1e14);
+    }
+
+    .credit {
+      margin: 22px 0 0;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .fallback {
+      position: absolute;
+      z-index: 8;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(244, 241, 234, 0.88);
+    }
+
+    .fallback[hidden] { display: none; }
+
+    .fallback .card {
+      max-width: 420px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .fallback h2 {
+      margin: 0 0 8px;
+      font-family: Literata, Georgia, serif;
+    }
+
+    .fallback p { color: var(--muted); line-height: 1.4; }
+    .fallback code { color: var(--ink); font-size: 0.85rem; }
+
+    @media (max-width: 960px) {
+      body { grid-template-columns: 1fr; }
+      .stage { min-height: auto; border-right: 0; }
+      model-viewer { min-height: 52vh; }
+      aside { max-height: none; border-top: 1px solid var(--line); }
+      .hint { bottom: 96px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="stage">
+    <div class="topbar">
+      <div>
+        <h1>Mount Fuji</h1>
+        <p class="sub">Eruption process · historical impacts on a real map</p>
+      </div>
+      <div class="top-tools">
+        <div class="tool-row">
+          <button class="tool-btn" id="reset" type="button">Reset view</button>
+        </div>
+        <div class="zoom-tool">
+          <label for="zoom"><span>Zoom in</span><span id="zoomLabel">near</span></label>
+          <input id="zoom" type="range" min="70" max="170" value="105" step="1" />
+        </div>
+      </div>
+    </div>
+
+    <model-viewer
+      id="viewer"
+      src="Mount_Fuji.glb"
+      alt="Three-dimensional terrain model of Mount Fuji"
+      camera-controls
+      touch-action="none"
+      shadow-intensity="0.6"
+      exposure="1.08"
+      environment-image="neutral"
+      interaction-prompt="none"
+      camera-orbit="28deg 62deg 105%"
+      field-of-view="32deg"
+      min-camera-orbit="auto 40deg 55%"
+      max-camera-orbit="auto 85deg 220%"
+    >
+      <button class="Hotspot" slot="hotspot-chamber" data-position="0m 900m 0m" data-normal="0m 1m 0m" hidden>
+        <div class="HotspotAnnotation"><div class="label">Magma &amp; gases</div><div class="arrow"></div></div>
+      </button>
+      <button class="Hotspot" slot="hotspot-conduit" data-position="0m 2800m 0m" data-normal="0m 1m 0m" hidden>
+        <div class="HotspotAnnotation"><div class="label">Ascent</div><div class="arrow"></div></div>
+      </button>
+      <button class="Hotspot" slot="hotspot-vent" data-position="1800m 3600m 2200m" data-normal="0m 1m 0m" hidden>
+        <div class="HotspotAnnotation"><div class="label">Vent / flank</div><div class="arrow"></div></div>
+      </button>
+      <button class="Hotspot" slot="hotspot-surface" data-position="-2500m 1800m -3200m" data-normal="0m 1m 0m" hidden>
+        <div class="HotspotAnnotation"><div class="label">Lava &amp; ash</div><div class="arrow"></div></div>
+      </button>
+      <button class="Hotspot" slot="hotspot-rock" data-position="0m 4200m 0m" data-normal="0m 1m 0m" hidden>
+        <div class="HotspotAnnotation"><div class="label">Hardened rock</div><div class="arrow"></div></div>
+      </button>
+    </model-viewer>
+
+    <div class="popup" id="popup" role="dialog" aria-live="polite">
+      <div class="meta">
+        <span id="popupStep">Step 1 of 5</span>
+        <button type="button" class="close" id="popupClose">Close</button>
+      </div>
+      <h3 id="popupTitle"></h3>
+      <p id="popupText"></p>
+    </div>
+
+    <div class="process-bar">
+      <div class="title">Eruption process</div>
+      <div class="scale" id="scale" aria-label="Process steps 1 to 5"></div>
+    </div>
+
+    <p class="hint">Drag to rotate · scroll / slider to zoom · 1–5 for process · Reset restores start view</p>
+
+    <div id="fallback" class="fallback" hidden>
+      <div class="card">
+        <h2>Load Mount Fuji</h2>
+        <p id="fallback-text">Keep <code>Mount_Fuji.glb</code> next to this HTML and open via a local server.</p>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <h2>Where is Fuji?</h2>
+    <p class="lede">
+      Esri shaded-relief basemap centred on Mount Fuji. Choose an eruption to drape
+      graded red impact zones over the landscape — so you can see the coast and Tokyo in context.
+    </p>
+
+    <div class="map-card">
+      <div id="impactMap"></div>
+      <div class="map-legend">
+        <span><i style="background:#f6d4c8"></i>Wider / lighter</span>
+        <span><i style="background:#e07a55"></i>Strong damage</span>
+        <span><i style="background:#8b1e14"></i>Most severe</span>
+      </div>
+    </div>
+
+    <h3>Historical eruptions</h3>
+    <p class="lede" style="margin-bottom:0">Click an example to shade the map and read impacts.</p>
+    <div class="eruptions" id="eruptions"></div>
+
+    <div class="detail" id="detail">
+      <p class="note" style="margin:0">Select an eruption to see history, impacts, and the severity overlay.</p>
+    </div>
+
+    <div class="severity"><span>Milder</span><div class="bar"></div><span>Severe</span></div>
+
+    <p class="credit">
+      Terrain: DEM Net / AW3D30 / Esri imagery. Basemap tiles © Esri (World Shaded Relief) via MapLibre.
+      Eruption notes from JMA &amp; Smithsonian GVP for GEOG2006 (Enryaku 800–802, Jōgan 864–866, Hōei 1707–1708).
+    </p>
+  </aside>
+
+  <script>
+    const FUJI = [138.7274, 35.3606];
+    const START_ORBIT = "28deg 62deg 105%";
+    const START_FOV = "32deg";
+    const START_ZOOM = 105;
+
+    const viewer = document.getElementById("viewer");
+    const zoom = document.getElementById("zoom");
+    const zoomLabel = document.getElementById("zoomLabel");
+    const resetBtn = document.getElementById("reset");
+    const scaleEl = document.getElementById("scale");
+    const popup = document.getElementById("popup");
+    const popupStep = document.getElementById("popupStep");
+    const popupTitle = document.getElementById("popupTitle");
+    const popupText = document.getElementById("popupText");
+    const popupClose = document.getElementById("popupClose");
+    const eruptionsEl = document.getElementById("eruptions");
+    const detail = document.getElementById("detail");
+    const fallback = document.getElementById("fallback");
+    const fallbackText = document.getElementById("fallback-text");
+
+    const hotspotIds = [
+      "hotspot-chamber",
+      "hotspot-conduit",
+      "hotspot-vent",
+      "hotspot-surface",
+      "hotspot-rock"
+    ];
+
+    const steps = [
+      {
+        title: "Gases accumulate in magma",
+        text: "Deep under Fuji, melt holds dissolved H₂O and CO₂ under high pressure — like fizz sealed in a bottle. Crystals may already be growing in the chamber.",
+        hotspot: "hotspot-chamber"
+      },
+      {
+        title: "Magma rises & bubbles form",
+        text: "As magma ascends the conduit, pressure drops. Gases exsolve into bubbles. Sticky melt traps them; runnier melt lets them escape more easily.",
+        hotspot: "hotspot-conduit"
+      },
+      {
+        title: "Pressure forces an opening",
+        text: "When bubble pressure overcomes the rock, the volcano fails at a weak point — summit or flank vent. Earthquakes often rise beforehand (as before Hōei 1707).",
+        hotspot: "hotspot-vent"
+      },
+      {
+        title: "Lava, ash & gases escape",
+        text: "Effusive: lava flows across the surface. Explosive: magma fragments into tephra and a plume. Liberated gases drive the column or fountain.",
+        hotspot: "hotspot-surface"
+      },
+      {
+        title: "Aftermath — rock is born",
+        text: "Flows cool and crystallise into extrusive igneous rock (often basalt at Fuji). Ash may lithify as tuff. Gases disperse; the landscape is rewritten.",
+        hotspot: "hotspot-rock"
+      }
+    ];
+
+    const eruptions = [
+      {
+        id: "enryaku",
+        year: "800–802",
+        name: "Enryaku eruption",
+        vei: "VEI ~3",
+        style: "Explosive + lava (NE flank)",
+        victims: "Homes and routes disrupted; Ashigara Pass buried — the Hakone route opened as a detour (802).",
+        history: "Major early-historic eruption on the northeast flank with heavy tephra and lava, interrupting travel corridors east of Fuji.",
+        severity: "Strong near the NE foot; regional tephra. Smaller footprint than Hōei, locally severe for roads.",
+        rings: [
+          { radius: 18000, color: "#8b1e14", opacity: 0.45 },
+          { radius: 35000, color: "#e07a55", opacity: 0.28 },
+          { radius: 55000, color: "#f6d4c8", opacity: 0.35 }
+        ],
+        center: [138.78, 35.40],
+        zoom: 8.2
+      },
+      {
+        id: "jogan",
+        year: "864–866",
+        name: "Jōgan eruption",
+        vei: "Large lava (~1.2 km³ DRE)",
+        style: "Mainly effusive (NW flank)",
+        victims: "Houses buried; many people perished; fish killed as lava entered lakes.",
+        history: "NW-flank lava built the Aokigahara plain and split Lake Senoumi into Lakes Sai and Shōji, reaching toward Motosu and Yoshida.",
+        severity: "Most severe on the NW foot along lava paths — local–regional, not a Tokyo-scale ash fan.",
+        rings: [
+          { radius: 12000, color: "#8b1e14", opacity: 0.5 },
+          { radius: 22000, color: "#e07a55", opacity: 0.3 },
+          { radius: 38000, color: "#f6d4c8", opacity: 0.32 }
+        ],
+        center: [138.68, 35.40],
+        zoom: 8.6
+      },
+      {
+        id: "hoei",
+        year: "1707–1708",
+        name: "Hōei eruption",
+        vei: "VEI ~5",
+        style: "Plinian explosive (SE flank)",
+        victims: "Few direct ash-fall deaths recorded; many later starved where farms were buried. Houses crushed/burned near the foot (e.g. Subashiri).",
+        history: "Fuji’s last eruption. SE Hōei craters erupted ~16 days. Ash reached Edo (Tokyo); Kawasaki ~5 cm. Floods persisted for years as ash choked rivers.",
+        severity: "Extreme near SE craters; thick tephra eastward; city-scale ash at Edo; long secondary flooding hazard.",
+        rings: [
+          { radius: 15000, color: "#8b1e14", opacity: 0.48 },
+          { radius: 45000, color: "#e07a55", opacity: 0.28 },
+          { radius: 95000, color: "#f6d4c8", opacity: 0.34 }
+        ],
+        center: [139.1, 35.45],
+        zoom: 7.4,
+        markers: [{ lngLat: [139.6917, 35.6895], label: "Edo (Tokyo)" }]
+      }
+    ];
+
+    let orbitDistance = START_ZOOM;
+    let activeStep = null;
+    let map = null;
+    let fujiMarker = null;
+    let labelMarkers = [];
+    let activeEruption = "hoei";
+
+    function setOrbitDistance(distance, keepAngles) {
+      // Smaller % = closer camera = zoom IN
+      orbitDistance = Math.min(170, Math.max(70, Number(distance)));
+      zoom.value = String(170 - (orbitDistance - 70)); // slider: right = zoom in
+      const t = (170 - orbitDistance) / 100;
+      zoomLabel.textContent = t > 0.55 ? "near" : t > 0.3 ? "mid" : "far";
+
+      if (keepAngles && viewer.getCameraOrbit) {
+        const orbit = viewer.getCameraOrbit();
+        const theta = (orbit.theta * 180) / Math.PI;
+        const phi = (orbit.phi * 180) / Math.PI;
+        viewer.cameraOrbit = theta.toFixed(1) + "deg " + phi.toFixed(1) + "deg " + orbitDistance + "%";
+      } else {
+        const parts = (viewer.getAttribute("camera-orbit") || START_ORBIT).split(/\s+/);
+        const az = parts[0] || "28deg";
+        const pol = parts[1] || "62deg";
+        viewer.cameraOrbit = az + " " + pol + " " + orbitDistance + "%";
+      }
+    }
+
+    function syncSliderFromOrbit() {
+      // When user pinches/scrolls via camera-controls, keep slider honest
+      if (!viewer.getCameraOrbit) return;
+      const orbit = viewer.getCameraOrbit();
+      // radius as percentage of ideal — model-viewer uses metres; approximate via attribute parse
+      const attr = viewer.getAttribute("camera-orbit") || "";
+      const m = attr.match(/([\d.]+)%/);
+      if (m) {
+        orbitDistance = Number(m[1]);
+        zoom.value = String(170 - (orbitDistance - 70));
+      }
+    }
+
+    function showHotspot(id) {
+      hotspotIds.forEach((hid) => {
+        const el = viewer.querySelector('[slot="' + hid + '"]');
+        if (el) el.hidden = hid !== id;
+      });
+    }
+
+    function clearHotspots() {
+      hotspotIds.forEach((hid) => {
+        const el = viewer.querySelector('[slot="' + hid + '"]');
+        if (el) el.hidden = true;
+      });
+    }
+
+    function renderScale() {
+      scaleEl.innerHTML = steps.map((_, i) =>
+        '<button type="button" data-step="' + i + '" aria-label="Process step ' + (i + 1) + '">' + (i + 1) + "</button>"
+      ).join("");
+    }
+
+    function openStep(index) {
+      activeStep = index;
+      const step = steps[index];
+      [...scaleEl.querySelectorAll("button")].forEach((btn, i) => {
+        btn.classList.toggle("active", i === index);
+      });
+      popupStep.textContent = "Step " + (index + 1) + " of " + steps.length;
+      popupTitle.textContent = step.title;
+      popupText.textContent = step.text;
+      popup.classList.add("show");
+      showHotspot(step.hotspot);
+    }
+
+    function closePopup() {
+      popup.classList.remove("show");
+      [...scaleEl.querySelectorAll("button")].forEach((btn) => btn.classList.remove("active"));
+      clearHotspots();
+      activeStep = null;
+    }
+
+    function renderEruptions() {
+      eruptionsEl.innerHTML = eruptions.map((e) =>
+        '<button type="button" class="eruption" data-id="' + e.id + '">' +
+        '<div class="row"><span class="year">' + e.year + '</span><span class="vei">' + e.vei + "</span></div>" +
+        '<div class="name">' + e.name + "</div>" +
+        '<p class="blurb">' + e.style + "</p>" +
+        "</button>"
+      ).join("");
+    }
+
+    function circlePolygon(center, radiusMeters, points) {
+      const [lng, lat] = center;
+      const coords = [];
+      const n = points || 64;
+      for (let i = 0; i <= n; i++) {
+        const angle = (i / n) * Math.PI * 2;
+        const dx = (radiusMeters * Math.cos(angle)) / (111320 * Math.cos((lat * Math.PI) / 180));
+        const dy = (radiusMeters * Math.sin(angle)) / 110540;
+        coords.push([lng + dx, lat + dy]);
+      }
+      return {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "Polygon", coordinates: [coords] }
+      };
+    }
+
+    function paintImpact(eruption) {
+      if (!map) return;
+      const features = eruption.rings
+        .slice()
+        .reverse()
+        .map((ring) => {
+          const f = circlePolygon(eruption.center || FUJI, ring.radius);
+          f.properties = { color: ring.color, opacity: ring.opacity };
+          return f;
+        });
+
+      const data = { type: "FeatureCollection", features };
+      if (map.getSource("impact")) {
+        map.getSource("impact").setData(data);
+      } else {
+        map.addSource("impact", { type: "geojson", data });
+        map.addLayer({
+          id: "impact-fill",
+          type: "fill",
+          source: "impact",
+          paint: {
+            "fill-color": ["get", "color"],
+            "fill-opacity": ["get", "opacity"]
+          }
+        });
+        map.addLayer({
+          id: "impact-outline",
+          type: "line",
+          source: "impact",
+          paint: {
+            "line-color": ["get", "color"],
+            "line-width": 1.2,
+            "line-opacity": 0.7
+          }
+        });
+      }
+
+      labelMarkers.forEach((marker) => marker.remove());
+      labelMarkers = [];
+      (eruption.markers || []).forEach((m) => {
+        const el = document.createElement("div");
+        el.textContent = m.label;
+        el.style.cssText = "background:#fff;border:1px solid rgba(28,36,48,0.15);border-radius:6px;padding:3px 7px;font:700 11px DM Sans,sans-serif;color:#1c2430;box-shadow:0 2px 8px rgba(0,0,0,0.12);";
+        labelMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(m.lngLat).addTo(map));
+      });
+
+      map.flyTo({
+        center: eruption.center || FUJI,
+        zoom: eruption.zoom || 8,
+        essential: true
+      });
+    }
+
+    function activateEruption(id) {
+      const e = eruptions.find((item) => item.id === id);
+      if (!e) return;
+      activeEruption = id;
+      [...eruptionsEl.querySelectorAll(".eruption")].forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.id === id);
+      });
+      detail.innerHTML =
+        "<h4>" + e.name + " · " + e.year + "</h4>" +
+        "<dl>" +
+        "<dt>Style</dt><dd>" + e.style + "</dd>" +
+        "<dt>Scale</dt><dd>" + e.vei + "</dd>" +
+        "<dt>Impacts</dt><dd>" + e.victims + "</dd>" +
+        "</dl>" +
+        '<p class="note"><strong>History.</strong> ' + e.history + "</p>" +
+        '<p class="note"><strong>Map reading.</strong> ' + e.severity + "</p>";
+      paintImpact(e);
+    }
+
+    function initMap() {
+      if (map) {
+        map.remove();
+        map = null;
+      }
+      map = new maplibregl.Map({
+        container: "impactMap",
+        style: {
+          version: 8,
+          sources: {
+            esriRelief: {
+              type: "raster",
+              tiles: [
+                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}"
+              ],
+              tileSize: 256,
+              attribution: "Tiles © Esri"
+            }
+          },
+          layers: [
+            {
+              id: "esri-shaded-relief",
+              type: "raster",
+              source: "esriRelief"
+            }
+          ]
+        },
+        center: FUJI,
+        zoom: 7.5
+      });
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      map.on("load", () => {
+        fujiMarker = new maplibregl.Marker({ color: "#b33a2b" }).setLngLat(FUJI).addTo(map);
+        activateEruption(activeEruption);
+      });
+    }
+
+    function showFallback(msg) {
+      fallbackText.textContent = msg;
+      fallback.hidden = false;
+    }
+
+    // ——— wire UI ———
+    renderScale();
+    renderEruptions();
+    setOrbitDistance(START_ZOOM, false);
+
+    scaleEl.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-step]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.step);
+      if (activeStep === idx && popup.classList.contains("show")) closePopup();
+      else openStep(idx);
+    });
+
+    popupClose.addEventListener("click", closePopup);
+
+    eruptionsEl.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-id]");
+      if (!btn) return;
+      activateEruption(btn.dataset.id);
+    });
+
+    // Slider: right = zoom IN = smaller orbit %
+    zoom.addEventListener("input", () => {
+      const inverted = 170 - Number(zoom.value) + 70;
+      setOrbitDistance(inverted, true);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      viewer.cameraOrbit = START_ORBIT;
+      viewer.fieldOfView = START_FOV;
+      viewer.cameraTarget = "auto auto auto";
+      orbitDistance = START_ZOOM;
+      setOrbitDistance(START_ZOOM, false);
+      viewer.jumpCameraToGoal();
+      closePopup();
+    });
+
+    // Invert default wheel zoom feel: scroll up = zoom in = decrease distance
+    viewer.addEventListener("wheel", (event) => {
+      // Let model-viewer handle orbit; then correct distance direction if needed
+      // We intercept to force correct zoom direction without fighting rotate
+      event.preventDefault();
+      const delta = event.deltaY > 0 ? 8 : -8; // scroll down -> farther
+      setOrbitDistance(orbitDistance + delta, true);
+    }, { passive: false });
+
+    viewer.addEventListener("camera-change", () => {
+      const attr = viewer.getAttribute("camera-orbit") || "";
+      const m = attr.match(/([\d.]+)%\s*$/);
+      if (m) {
+        orbitDistance = Number(m[1]);
+        zoom.value = String(Math.min(170, Math.max(70, 170 - (orbitDistance - 70))));
+      }
+    });
+
+    if (location.protocol === "file:") {
+      showFallback("Drop Mount_Fuji.glb onto this page, or open via a local server.");
+    }
+
+    viewer.addEventListener("error", () => {
+      showFallback("Mount_Fuji.glb did not load. Keep it beside this HTML file.");
+    });
+
+    viewer.addEventListener("load", () => {
+      fallback.hidden = true;
+      setOrbitDistance(orbitDistance, false);
+    });
+
+    window.addEventListener("drop", (event) => {
+      event.preventDefault();
+      const file = [...event.dataTransfer.files].find((f) => /\.glb$/i.test(f.name));
+      if (!file) return;
+      if (viewer.src.startsWith("blob:")) URL.revokeObjectURL(viewer.src);
+      viewer.src = URL.createObjectURL(file);
+      fallback.hidden = true;
+    });
+    ["dragenter", "dragover"].forEach((name) => {
+      window.addEventListener(name, (e) => e.preventDefault());
+    });
+
+    initMap();
+  </script>
+</body>
+</html>
